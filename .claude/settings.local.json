@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(superpowers:brainstorming)",
+      "Bash(bash *)",
+      "PowerShell(New-Item *)",
+      "Skill(superpowers:writing-plans)",
+      "Skill(superpowers:subagent-driven-development)",
+      "PowerShell(npx create-next-app@latest --help 2>&1 | Select-Object -First 40)",
+      "Read(//mnt/d/**)",
+      "Bash(npx shadcn@latest add form)",
+      "Bash(node -e \"console.log\\(require\\('/d/TCS/node_modules/next/package.json'\\).version\\)\")",
+      "Bash(curl -s \"https://www.prisma.io/docs/orm/overview/databases/sqlite\")",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(d.get\\('version'\\)\\); print\\(list\\(d.get\\('exports',{}\\).keys\\(\\)\\)[:10]\\)\")",
+      "Bash(npx tsx *)",
+      "Bash(npm install *)",
+      "Bash(npx prisma *)",
+      "Bash(DATABASE_URL=\"file:./prisma/dev.db\" npx tsx prisma/seed.ts)",
+      "Bash(node -e \"const m = require\\('@prisma/adapter-libsql'\\); console.log\\(Object.keys\\(m\\)\\)\")",
+      "Bash(node -e \"const path=require\\('path'\\); console.log\\(path.resolve\\('./prisma/dev.db'\\)\\); const {createClient}=require\\('@libsql/client'\\); const c=createClient\\({url:'file:D:/TCS/prisma/dev.db'}\\); console.log\\('ok'\\);\")",
+      "Bash(node -e ' *)",
+      "Bash(node -e \"const {createClient}=require\\('@libsql/client'\\); const {PrismaLibSql}=require\\('@prisma/adapter-libsql'\\); const {PrismaClient}=require\\('@prisma/client'\\); const libsql=createClient\\({url:'file:D:/TCS/prisma/dev.db'}\\); const adapter=new PrismaLibSql\\(libsql\\); const prisma=new PrismaClient\\({adapter}\\); prisma.user.findMany\\(\\).then\\(r=>console.log\\('ok',r.length\\)\\).catch\\(e=>console.error\\('FAIL',e.message\\)\\);\")",
+      "Bash(node -e \"const m=require\\('@prisma/adapter-libsql'\\); console.log\\(JSON.stringify\\(Object.getOwnPropertyNames\\(m.PrismaLibSql.prototype\\)\\)\\)\")",
+      "Bash(npm run *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3000)",
+      "Bash(xargs grep -l \"proxy\\\\|middleware\")",
+      "Bash(pkill -f \"next dev\")",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3000/login)",
+      "PowerShell(taskkill *)",
+      "Bash(cd /d D:\\\\TCS)",
+      "Bash(npx tsc *)",
+      "Bash(npx shadcn@latest add textarea)",
+      "Bash(npx shadcn@latest add tabs)",
+      "Bash(node *)",
+      "Bash(npx next *)"
+    ]
+  }
+}

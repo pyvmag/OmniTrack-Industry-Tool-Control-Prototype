@@ -1,0 +1,253 @@
+<h2>Prisma Data Schema — Digital Tool Control System</h2>
+<p class="subtitle">12 models · Hybrid state + audit · SQLite via Prisma · NextAuth.js users</p>
+
+<style>
+.schema-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin-top: 1.2rem;
+}
+.entity {
+  background: var(--surface, #1e1e2e);
+  border: 1.5px solid var(--border, #313244);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 0.82rem;
+}
+.entity.highlight { border-color: #89b4fa; }
+.entity.audit     { border-color: #a6e3a1; }
+.entity.master    { border-color: #cba6f7; }
+.entity.process   { border-color: #fab387; }
+.entity-header {
+  padding: 8px 12px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.entity.highlight .entity-header { background: #1e3a5f; color: #89b4fa; }
+.entity.audit     .entity-header { background: #1e3a2f; color: #a6e3a1; }
+.entity.master    .entity-header { background: #2e1e4f; color: #cba6f7; }
+.entity.process   .entity-header { background: #3a2a1e; color: #fab387; }
+.entity-body { padding: 8px 12px 10px; }
+.field { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid var(--border, #313244); }
+.field:last-child { border-bottom: none; }
+.field-name { color: var(--text, #cdd6f4); font-family: monospace; }
+.field-type { color: #6c7086; font-size: 0.75rem; font-family: monospace; }
+.field-type.pk   { color: #89b4fa; }
+.field-type.fk   { color: #fab387; }
+.field-type.enum { color: #cba6f7; }
+.field-type.key  { color: #a6e3a1; }
+.legend {
+  display: flex; gap: 18px; flex-wrap: wrap;
+  margin-top: 1.2rem; font-size: 0.78rem; color: #6c7086;
+}
+.leg { display: flex; align-items: center; gap: 6px; }
+.leg-dot { width: 10px; height: 10px; border-radius: 50%; }
+.section-label {
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em;
+  color: #6c7086; text-transform: uppercase; margin: 1rem 0 0.4rem;
+}
+</style>
+
+<div class="legend">
+  <div class="leg"><div class="leg-dot" style="background:#89b4fa"></div> Core instance tables</div>
+  <div class="leg"><div class="leg-dot" style="background:#a6e3a1"></div> Audit / log tables</div>
+  <div class="leg"><div class="leg-dot" style="background:#cba6f7"></div> Master / config tables</div>
+  <div class="leg"><div class="leg-dot" style="background:#fab387"></div> Process / transaction tables</div>
+</div>
+
+<div class="section-label">Auth & Users</div>
+<div class="schema-grid" style="grid-template-columns: 1fr 1fr;">
+  <div class="entity highlight">
+    <div class="entity-header">👤 User</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">name</span><span class="field-type">String</span></div>
+      <div class="field"><span class="field-name">email</span><span class="field-type key">String · unique</span></div>
+      <div class="field"><span class="field-name">password</span><span class="field-type">String · bcrypt</span></div>
+      <div class="field"><span class="field-name">role</span><span class="field-type enum">UserRole enum</span></div>
+      <div class="field"><span class="field-name">createdAt</span><span class="field-type">DateTime</span></div>
+    </div>
+  </div>
+  <div class="entity master" style="border-style:dashed;">
+    <div class="entity-header" style="background:#1e1e2e; color:#6c7086;">🏷 UserRole enum</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">ADMIN</span><span class="field-type enum">Full access</span></div>
+      <div class="field"><span class="field-name">STORE_MANAGER</span><span class="field-type enum">Inventory + GRN</span></div>
+      <div class="field"><span class="field-name">OPERATOR</span><span class="field-type enum">Issue + Usage</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="section-label">Master Configuration (Admin Only)</div>
+<div class="schema-grid">
+  <div class="entity master">
+    <div class="entity-header">🔧 ToolMaster</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">toolCode</span><span class="field-type key">String · unique</span></div>
+      <div class="field"><span class="field-name">toolName</span><span class="field-type">String</span></div>
+      <div class="field"><span class="field-name">baseLife</span><span class="field-type">Float (cycles)</span></div>
+      <div class="field"><span class="field-name">reductionPercent</span><span class="field-type">Float (0.0–1.0)</span></div>
+      <div class="field"><span class="field-name">maxResharpen</span><span class="field-type">Int</span></div>
+    </div>
+  </div>
+  <div class="entity master">
+    <div class="entity-header">🧩 PartMaster</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">partCode</span><span class="field-type key">String · unique</span></div>
+      <div class="field"><span class="field-name">partName</span><span class="field-type">String</span></div>
+      <div class="field"><span class="field-name">description</span><span class="field-type">String?</span></div>
+    </div>
+  </div>
+  <div class="entity master">
+    <div class="entity-header">⚙️ MachineMaster</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">machineCode</span><span class="field-type key">String · unique</span></div>
+      <div class="field"><span class="field-name">machineName</span><span class="field-type">String</span></div>
+      <div class="field"><span class="field-name">isActive</span><span class="field-type">Boolean</span></div>
+    </div>
+  </div>
+  <div class="entity master">
+    <div class="entity-header">📍 LocationMaster</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">locationCode</span><span class="field-type key">String · unique</span></div>
+      <div class="field"><span class="field-name">locationName</span><span class="field-type">String</span></div>
+      <div class="field"><span class="field-name">locationType</span><span class="field-type enum">LocationType enum</span></div>
+    </div>
+  </div>
+  <div class="entity master">
+    <div class="entity-header">🗺 PortToolMapping</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">machineId</span><span class="field-type fk">FK → MachineMaster</span></div>
+      <div class="field"><span class="field-name">portNumber</span><span class="field-type">String (T01…)</span></div>
+      <div class="field"><span class="field-name">toolMasterId</span><span class="field-type fk">FK → ToolMaster</span></div>
+      <div class="field"><span class="field-name">partMasterId</span><span class="field-type fk">FK → PartMaster</span></div>
+      <div class="field"><span class="field-name">isActive</span><span class="field-type">Boolean</span></div>
+      <div class="field"><span class="field-name">@@unique</span><span class="field-type key">[machine,port,part]</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="section-label">Core Instance (The Physical Tool)</div>
+<div class="schema-grid" style="grid-template-columns: 1fr 1fr;">
+  <div class="entity highlight">
+    <div class="entity-header">🔩 ToolInstance</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">serialNumber</span><span class="field-type key">String · unique</span></div>
+      <div class="field"><span class="field-name">toolMasterId</span><span class="field-type fk">FK → ToolMaster</span></div>
+      <div class="field"><span class="field-name">currentLife</span><span class="field-type">Float (decrements)</span></div>
+      <div class="field"><span class="field-name">resharpenCount</span><span class="field-type">Int · default 0</span></div>
+      <div class="field"><span class="field-name">status</span><span class="field-type enum">ToolStatus enum</span></div>
+      <div class="field"><span class="field-name">currentLocationId</span><span class="field-type fk">FK → Location?</span></div>
+      <div class="field"><span class="field-name">currentMachineId</span><span class="field-type fk">FK → Machine?</span></div>
+      <div class="field"><span class="field-name">updatedAt</span><span class="field-type">DateTime @updatedAt</span></div>
+    </div>
+  </div>
+  <div class="entity master" style="border-style:dashed;">
+    <div class="entity-header" style="background:#1e1e2e; color:#6c7086;">🏷 ToolStatus enum</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">WAREHOUSE</span><span class="field-type enum">Just received</span></div>
+      <div class="field"><span class="field-name">MAIN_RACK</span><span class="field-type enum">Ready to issue</span></div>
+      <div class="field"><span class="field-name">IN_MACHINE</span><span class="field-type enum">Active in use</span></div>
+      <div class="field"><span class="field-name">RESHARPENING</span><span class="field-type enum">Being reconditioned</span></div>
+      <div class="field"><span class="field-name">SCRAP</span><span class="field-type enum">End of life</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="section-label">Inventory & Process Tables</div>
+<div class="schema-grid">
+  <div class="entity process">
+    <div class="entity-header">📦 GRN (Goods Receipt)</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">grnNumber</span><span class="field-type key">String · unique</span></div>
+      <div class="field"><span class="field-name">toolMasterId</span><span class="field-type fk">FK → ToolMaster</span></div>
+      <div class="field"><span class="field-name">receivedById</span><span class="field-type fk">FK → User</span></div>
+      <div class="field"><span class="field-name">notes</span><span class="field-type">String?</span></div>
+      <div class="field"><span class="field-name">receivedAt</span><span class="field-type">DateTime</span></div>
+    </div>
+  </div>
+  <div class="entity process">
+    <div class="entity-header">📋 GRNItem</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">grnId</span><span class="field-type fk">FK → GRN</span></div>
+      <div class="field"><span class="field-name">toolInstanceId</span><span class="field-type fk">FK → ToolInstance · unique</span></div>
+    </div>
+  </div>
+  <div class="entity process">
+    <div class="entity-header">🏭 ToolIssue</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">toolInstanceId</span><span class="field-type fk">FK → ToolInstance</span></div>
+      <div class="field"><span class="field-name">machineId</span><span class="field-type fk">FK → MachineMaster</span></div>
+      <div class="field"><span class="field-name">portNumber</span><span class="field-type">String</span></div>
+      <div class="field"><span class="field-name">partMasterId</span><span class="field-type fk">FK → PartMaster</span></div>
+      <div class="field"><span class="field-name">issuedById</span><span class="field-type fk">FK → User</span></div>
+      <div class="field"><span class="field-name">issuedAt</span><span class="field-type">DateTime</span></div>
+      <div class="field"><span class="field-name">returnedAt</span><span class="field-type">DateTime?</span></div>
+      <div class="field"><span class="field-name">usageAmount</span><span class="field-type">Float?</span></div>
+    </div>
+  </div>
+  <div class="entity process">
+    <div class="entity-header">🔄 ResharpenRecord</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">toolInstanceId</span><span class="field-type fk">FK → ToolInstance</span></div>
+      <div class="field"><span class="field-name">resharpenNumber</span><span class="field-type">Int (1…maxResharpen)</span></div>
+      <div class="field"><span class="field-name">previousLife</span><span class="field-type">Float</span></div>
+      <div class="field"><span class="field-name">newLife</span><span class="field-type">Float (formula)</span></div>
+      <div class="field"><span class="field-name">cost</span><span class="field-type">Float?</span></div>
+      <div class="field"><span class="field-name">performedById</span><span class="field-type fk">FK → User</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="section-label">The Audit Backbone</div>
+<div class="schema-grid" style="grid-template-columns: 1fr 1fr;">
+  <div class="entity audit">
+    <div class="entity-header">📜 ToolMovementLog</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">toolInstanceId</span><span class="field-type fk">FK → ToolInstance</span></div>
+      <div class="field"><span class="field-name">action</span><span class="field-type enum">MovementAction enum</span></div>
+      <div class="field"><span class="field-name">fromStatus</span><span class="field-type enum">ToolStatus?</span></div>
+      <div class="field"><span class="field-name">toStatus</span><span class="field-type enum">ToolStatus</span></div>
+      <div class="field"><span class="field-name">fromLocationId</span><span class="field-type fk">FK → Location?</span></div>
+      <div class="field"><span class="field-name">toLocationId</span><span class="field-type fk">FK → Location?</span></div>
+      <div class="field"><span class="field-name">machineId</span><span class="field-type fk">FK → Machine?</span></div>
+      <div class="field"><span class="field-name">portNumber</span><span class="field-type">String?</span></div>
+      <div class="field"><span class="field-name">performedById</span><span class="field-type fk">FK → User</span></div>
+      <div class="field"><span class="field-name">notes</span><span class="field-type">String?</span></div>
+      <div class="field"><span class="field-name">timestamp</span><span class="field-type">DateTime @default(now)</span></div>
+    </div>
+  </div>
+  <div class="entity audit" style="border-style:dashed;">
+    <div class="entity-header" style="background:#1e1e2e; color:#6c7086;">🏷 MovementAction enum</div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">GRN_RECEIVED</span><span class="field-type enum">→ WAREHOUSE</span></div>
+      <div class="field"><span class="field-name">TRANSFERRED</span><span class="field-type enum">→ MAIN_RACK</span></div>
+      <div class="field"><span class="field-name">ISSUED_TO_MACHINE</span><span class="field-type enum">→ IN_MACHINE</span></div>
+      <div class="field"><span class="field-name">RETURNED_FROM_MACHINE</span><span class="field-type enum">→ MAIN_RACK</span></div>
+      <div class="field"><span class="field-name">SENT_FOR_RESHARPEN</span><span class="field-type enum">→ RESHARPENING</span></div>
+      <div class="field"><span class="field-name">RESHARPENED</span><span class="field-type enum">→ MAIN_RACK</span></div>
+      <div class="field"><span class="field-name">SCRAPPED</span><span class="field-type enum">→ SCRAP</span></div>
+    </div>
+  </div>
+</div>
+
+<p style="margin-top:1.5rem; font-size:0.82rem; color:var(--text-muted)">
+  <strong>Key formula:</strong> Resharpen → <code>newLife = baseLife − (baseLife × reductionPercent × resharpenNumber)</code><br>
+  <strong>Scrap trigger:</strong> <code>resharpenCount ≥ maxResharpen</code> after resharpening<br>
+  <strong>Alert trigger:</strong> <code>currentLife / baseLife &lt; 0.20</code>
+</p>

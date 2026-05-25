@@ -1,0 +1,251 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  ADMIN
+  STORE_MANAGER
+  OPERATOR
+}
+
+enum ToolStatus {
+  WAREHOUSE
+  MAIN_RACK
+  IN_MACHINE
+  RESHARPENING
+  SCRAP
+}
+
+enum LocationType {
+  WAREHOUSE
+  MAIN_RACK
+  MACHINE_AREA
+  RESHARPENING_AREA
+  SCRAP_AREA
+}
+
+enum MovementAction {
+  GRN_RECEIVED
+  TRANSFERRED
+  ISSUED_TO_MACHINE
+  RETURNED_FROM_MACHINE
+  SENT_FOR_RESHARPEN
+  RESHARPENED
+  SCRAPPED
+  USAGE_RECORDED
+}
+
+// ─── Auth ─────────────────────────────────────────────────────────────────────
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      UserRole
+  createdAt DateTime @default(now())
+
+  movementLogs  ToolMovementLog[]
+  grns          GRN[]
+  issues        ToolIssue[]
+  resharpenings ResharpenRecord[]
+}
+
+// ─── Master Configuration ─────────────────────────────────────────────────────
+
+model ToolMaster {
+  id               String   @id @default(cuid())
+  toolCode         String   @unique
+  toolName         String
+  description      String?
+  baseLife         Float
+  reductionPercent Float
+  maxResharpen     Int
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  toolInstances    ToolInstance[]
+  portAllowances   PortToolAllowance[]
+  grns             GRN[]
+}
+
+model PartMaster {
+  id          String   @id @default(cuid())
+  partCode    String   @unique
+  partName    String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  portMappings PortMapping[]
+  issues       ToolIssue[]
+}
+
+model MachineMaster {
+  id          String   @id @default(cuid())
+  machineCode String   @unique
+  machineName String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  portMappings  PortMapping[]
+  toolInstances ToolInstance[]
+  issues        ToolIssue[]
+  movementLogs  ToolMovementLog[]
+}
+
+model LocationMaster {
+  id           String       @id @default(cuid())
+  locationCode String       @unique
+  locationName String
+  locationType LocationType
+  description  String?
+  createdAt    DateTime     @default(now())
+
+  toolInstances ToolInstance[]
+  fromLogs      ToolMovementLog[] @relation("FromLocation")
+  toLogs        ToolMovementLog[] @relation("ToLocation")
+}
+
+model PortMapping {
+  id            String   @id @default(cuid())
+  machineId     String
+  portNumber    String
+  partMasterId  String
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  machine       MachineMaster       @relation(fields: [machineId], references: [id])
+  partMaster    PartMaster          @relation(fields: [partMasterId], references: [id])
+  allowances    PortToolAllowance[]
+
+  @@unique([machineId, portNumber, partMasterId])
+}
+
+model PortToolAllowance {
+  id             String   @id @default(cuid())
+  portMappingId  String
+  toolMasterId   String
+  isPreferred    Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  portMapping    PortMapping @relation(fields: [portMappingId], references: [id])
+  toolMaster     ToolMaster  @relation(fields: [toolMasterId], references: [id])
+
+  @@unique([portMappingId, toolMasterId])
+}
+
+// ─── Core Instance ────────────────────────────────────────────────────────────
+
+model ToolInstance {
+  id                String     @id @default(cuid())
+  serialNumber      String     @unique
+  toolMasterId      String
+  currentLife       Float
+  resharpenCount    Int        @default(0)
+  status            ToolStatus
+  currentLocationId String?
+  currentMachineId  String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  toolMaster      ToolMaster     @relation(fields: [toolMasterId], references: [id])
+  currentLocation LocationMaster? @relation(fields: [currentLocationId], references: [id])
+  currentMachine  MachineMaster?  @relation(fields: [currentMachineId], references: [id])
+  movementLogs    ToolMovementLog[]
+  issues          ToolIssue[]
+  resharpenings   ResharpenRecord[]
+  grnItem         GRNItem?
+}
+
+// ─── Inventory ────────────────────────────────────────────────────────────────
+
+model GRN {
+  id           String   @id @default(cuid())
+  grnNumber    String   @unique
+  toolMasterId String
+  receivedById String
+  notes        String?
+  receivedAt   DateTime @default(now())
+
+  toolMaster ToolMaster @relation(fields: [toolMasterId], references: [id])
+  receivedBy User       @relation(fields: [receivedById], references: [id])
+  items      GRNItem[]
+}
+
+model GRNItem {
+  id             String @id @default(cuid())
+  grnId          String
+  toolInstanceId String @unique
+
+  grn          GRN          @relation(fields: [grnId], references: [id])
+  toolInstance ToolInstance @relation(fields: [toolInstanceId], references: [id])
+}
+
+// ─── Process ──────────────────────────────────────────────────────────────────
+
+model ToolIssue {
+  id             String    @id @default(cuid())
+  toolInstanceId String
+  machineId      String
+  portNumber     String
+  partMasterId   String
+  issuedById     String
+  issuedAt       DateTime  @default(now())
+  returnedAt     DateTime?
+  usageAmount    Float?
+  notes          String?
+
+  toolInstance ToolInstance  @relation(fields: [toolInstanceId], references: [id])
+  machine      MachineMaster @relation(fields: [machineId], references: [id])
+  partMaster   PartMaster    @relation(fields: [partMasterId], references: [id])
+  issuedBy     User          @relation(fields: [issuedById], references: [id])
+}
+
+model ResharpenRecord {
+  id              String   @id @default(cuid())
+  toolInstanceId  String
+  resharpenNumber Int
+  previousLife    Float
+  newLife         Float
+  cost            Float?
+  performedById   String
+  performedAt     DateTime @default(now())
+  notes           String?
+
+  toolInstance ToolInstance @relation(fields: [toolInstanceId], references: [id])
+  performedBy  User         @relation(fields: [performedById], references: [id])
+}
+
+// ─── Audit ────────────────────────────────────────────────────────────────────
+
+model ToolMovementLog {
+  id             String         @id @default(cuid())
+  toolInstanceId String
+  action         MovementAction
+  fromStatus     ToolStatus?
+  toStatus       ToolStatus
+  fromLocationId String?
+  toLocationId   String?
+  machineId      String?
+  portNumber     String?
+  performedById  String
+  notes          String?
+  timestamp      DateTime       @default(now())
+
+  toolInstance  ToolInstance    @relation(fields: [toolInstanceId], references: [id])
+  fromLocation  LocationMaster? @relation("FromLocation", fields: [fromLocationId], references: [id])
+  toLocation    LocationMaster? @relation("ToLocation", fields: [toLocationId], references: [id])
+  machine       MachineMaster?  @relation(fields: [machineId], references: [id])
+  performedBy   User            @relation(fields: [performedById], references: [id])
+}

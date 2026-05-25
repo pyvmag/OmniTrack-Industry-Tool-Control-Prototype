@@ -1,0 +1,186 @@
+<style>
+.schema-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; margin-top:0.8rem; }
+.entity { background:var(--surface,#1e1e2e); border:1.5px solid var(--border,#313244); border-radius:10px; overflow:hidden; font-size:0.82rem; }
+.entity.highlight { border-color:#89b4fa; }
+.entity.audit     { border-color:#a6e3a1; }
+.entity.master    { border-color:#cba6f7; }
+.entity.new       { border-color:#f38ba8; box-shadow:0 0 12px #f38ba820; }
+.entity-header { padding:8px 12px; font-weight:700; font-size:0.88rem; display:flex; align-items:center; gap:8px; }
+.entity.highlight .entity-header { background:#1e3a5f; color:#89b4fa; }
+.entity.master    .entity-header { background:#2e1e4f; color:#cba6f7; }
+.entity.new       .entity-header { background:#3a1e2f; color:#f38ba8; }
+.entity-body { padding:8px 12px 10px; }
+.field { display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid var(--border,#313244); }
+.field:last-child { border-bottom:none; }
+.field-name { color:var(--text,#cdd6f4); font-family:monospace; }
+.field-type { color:#6c7086; font-size:0.75rem; font-family:monospace; }
+.field-type.pk   { color:#89b4fa; }
+.field-type.fk   { color:#fab387; }
+.field-type.enum { color:#cba6f7; }
+.field-type.key  { color:#a6e3a1; }
+.field-type.new  { color:#f38ba8; }
+.section-label { font-size:0.72rem; font-weight:700; letter-spacing:0.08em; color:#6c7086; text-transform:uppercase; margin:1.4rem 0 0.5rem; }
+.change-badge { display:inline-block; background:#f38ba820; color:#f38ba8; border:1px solid #f38ba8; border-radius:4px; font-size:0.7rem; padding:1px 6px; margin-left:8px; vertical-align:middle; }
+.fixed-badge { display:inline-block; background:#a6e3a120; color:#a6e3a1; border:1px solid #a6e3a1; border-radius:4px; font-size:0.7rem; padding:1px 6px; margin-left:8px; vertical-align:middle; }
+
+/* Folder tree */
+.tree { font-family:monospace; font-size:0.82rem; line-height:1.8; background:var(--surface,#1e1e2e); border:1.5px solid var(--border,#313244); border-radius:10px; padding:16px 20px; margin-top:0.8rem; }
+.tree-section { color:#89b4fa; font-weight:700; }
+.tree-admin   { color:#f38ba8; }
+.tree-sm      { color:#fab387; }
+.tree-op      { color:#a6e3a1; }
+.tree-shared  { color:#cba6f7; }
+.tree-lib     { color:#94e2d5; }
+.tree-comment { color:#45475a; font-style:italic; }
+.role-legend { display:flex; gap:16px; flex-wrap:wrap; margin:0.6rem 0 1rem; font-size:0.78rem; }
+.role-dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
+</style>
+
+<h2>Schema Fix + Next.js Folder Structure</h2>
+<p class="subtitle">Two sections — scroll down for the full folder tree</p>
+
+<!-- ── SECTION 1: SCHEMA FIX ── -->
+<div class="section-label">Section 1 — Schema Fix: Port Mapping Refactor <span class="change-badge">CHANGED</span></div>
+<p style="font-size:0.84rem; margin-bottom:0.8rem;">
+  <strong>Before:</strong> <code>PortToolMapping</code> had a single <code>toolMasterId</code> FK — one tool per port.<br>
+  <strong>After:</strong> <code>PortMapping</code> owns the port definition; <code>PortToolAllowance</code> junction table allows 1-to-many approved tools per port.
+</p>
+
+<div class="schema-grid" style="grid-template-columns:1fr 1fr;">
+  <div class="entity master">
+    <div class="entity-header">🗺 PortMapping <span class="fixed-badge">RENAMED</span></div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">machineId</span><span class="field-type fk">FK → MachineMaster</span></div>
+      <div class="field"><span class="field-name">portNumber</span><span class="field-type">String (T01…)</span></div>
+      <div class="field"><span class="field-name">partMasterId</span><span class="field-type fk">FK → PartMaster</span></div>
+      <div class="field"><span class="field-name">isActive</span><span class="field-type">Boolean</span></div>
+      <div class="field"><span class="field-name">createdAt</span><span class="field-type">DateTime</span></div>
+      <div class="field"><span class="field-name">updatedAt</span><span class="field-type">DateTime @updatedAt</span></div>
+      <div class="field"><span class="field-name">@@unique</span><span class="field-type key">[machineId, portNumber, partMasterId]</span></div>
+    </div>
+  </div>
+
+  <div class="entity new">
+    <div class="entity-header">✅ PortToolAllowance <span class="change-badge">NEW</span></div>
+    <div class="entity-body">
+      <div class="field"><span class="field-name">id</span><span class="field-type pk">PK · cuid()</span></div>
+      <div class="field"><span class="field-name">portMappingId</span><span class="field-type fk">FK → PortMapping</span></div>
+      <div class="field"><span class="field-name">toolMasterId</span><span class="field-type fk">FK → ToolMaster</span></div>
+      <div class="field"><span class="field-name">isPreferred</span><span class="field-type new">Boolean · default false</span></div>
+      <div class="field"><span class="field-name">createdAt</span><span class="field-type">DateTime</span></div>
+      <div class="field"><span class="field-name">@@unique</span><span class="field-type key">[portMappingId, toolMasterId]</span></div>
+    </div>
+  </div>
+</div>
+
+<p style="font-size:0.8rem; color:#6c7086; margin-top:0.6rem;">
+  <strong>Issue validation logic:</strong> when operator selects [Part + Machine + Port], fetch the <code>PortMapping</code> record, then query <code>PortToolAllowance</code> to get the list of approved <code>ToolMaster</code> IDs. The selected tool's <code>toolMasterId</code> must be in that list — and its <code>currentLife &gt; 0</code>.
+</p>
+
+<!-- ── SECTION 2: FOLDER STRUCTURE ── -->
+<div class="section-label">Section 2 — Next.js App Router Folder Structure</div>
+
+<div class="role-legend">
+  <div><span class="role-dot" style="background:#f38ba8"></span><span style="color:#f38ba8">Admin only</span></div>
+  <div><span class="role-dot" style="background:#fab387"></span><span style="color:#fab387">Store Manager</span></div>
+  <div><span class="role-dot" style="background:#a6e3a1"></span><span style="color:#a6e3a1">Operator</span></div>
+  <div><span class="role-dot" style="background:#cba6f7"></span><span style="color:#cba6f7">Shared components</span></div>
+  <div><span class="role-dot" style="background:#94e2d5"></span><span style="color:#94e2d5">Lib / infra</span></div>
+</div>
+
+<div class="tree">
+<span style="color:#cdd6f4">D:\TCS\</span>
+├── <span class="tree-lib">prisma/</span>
+│   ├── <span class="tree-lib">schema.prisma</span>                <span class="tree-comment">← 13 models, all enums</span>
+│   └── <span class="tree-lib">seed.ts</span>                      <span class="tree-comment">← 3 seeded users + sample master data</span>
+│
+├── <span class="tree-section">app/</span>
+│   ├── <span style="color:#89b4fa">(auth)/</span>
+│   │   ├── <span style="color:#89b4fa">login/page.tsx</span>
+│   │   └── <span style="color:#89b4fa">layout.tsx</span>               <span class="tree-comment">← centered card layout</span>
+│   │
+│   ├── <span style="color:#89b4fa">(protected)/</span>
+│   │   ├── <span style="color:#89b4fa">layout.tsx</span>               <span class="tree-comment">← AppShell: sidebar + header</span>
+│   │   ├── <span style="color:#89b4fa">dashboard/page.tsx</span>       <span class="tree-comment">← all roles</span>
+│   │   │
+│   │   ├── <span class="tree-admin">master/</span>                  <span class="tree-comment">← ADMIN only (middleware guard)</span>
+│   │   │   ├── <span class="tree-admin">tools/page.tsx</span>
+│   │   │   ├── <span class="tree-admin">parts/page.tsx</span>
+│   │   │   ├── <span class="tree-admin">machines/page.tsx</span>
+│   │   │   ├── <span class="tree-admin">locations/page.tsx</span>
+│   │   │   └── <span class="tree-admin">port-mappings/page.tsx</span>
+│   │   │
+│   │   ├── <span class="tree-sm">inventory/</span>               <span class="tree-comment">← ADMIN + STORE_MANAGER</span>
+│   │   │   ├── <span class="tree-sm">grn/page.tsx</span>            <span class="tree-comment">← Goods Receipt Note</span>
+│   │   │   └── <span class="tree-sm">transfer/page.tsx</span>
+│   │   │
+│   │   ├── <span class="tree-op">issue/page.tsx</span>           <span class="tree-comment">← OPERATOR + STORE_MANAGER</span>
+│   │   ├── <span class="tree-op">usage/page.tsx</span>           <span class="tree-comment">← OPERATOR</span>
+│   │   │
+│   │   └── <span style="color:#89b4fa">reports/</span>             <span class="tree-comment">← ADMIN + STORE_MANAGER</span>
+│   │       ├── <span style="color:#89b4fa">movement/page.tsx</span>
+│   │       ├── <span style="color:#89b4fa">analytics/page.tsx</span>
+│   │       ├── <span style="color:#89b4fa">scrap/page.tsx</span>
+│   │       └── <span style="color:#89b4fa">resharpen-cost/page.tsx</span>
+│   │
+│   └── <span class="tree-lib">api/</span>
+│       ├── <span class="tree-lib">auth/[...nextauth]/route.ts</span>
+│       ├── <span class="tree-lib">tools/route.ts</span>
+│       ├── <span class="tree-lib">tools/[id]/route.ts</span>
+│       ├── <span class="tree-lib">parts/route.ts</span>
+│       ├── <span class="tree-lib">machines/route.ts</span>
+│       ├── <span class="tree-lib">locations/route.ts</span>
+│       ├── <span class="tree-lib">port-mappings/route.ts</span>
+│       ├── <span class="tree-lib">inventory/grn/route.ts</span>
+│       ├── <span class="tree-lib">inventory/transfer/route.ts</span>
+│       ├── <span class="tree-lib">issue/route.ts</span>
+│       ├── <span class="tree-lib">usage/route.ts</span>
+│       └── <span class="tree-lib">reports/[type]/route.ts</span>
+│
+├── <span class="tree-shared">components/</span>
+│   ├── <span style="color:#45475a">ui/</span>                          <span class="tree-comment">← shadcn/ui (auto-generated, never edit)</span>
+│   ├── <span style="color:#89b4fa">layout/</span>
+│   │   ├── <span style="color:#89b4fa">AppSidebar.tsx</span>           <span class="tree-comment">← role-aware nav links</span>
+│   │   ├── <span style="color:#89b4fa">AppHeader.tsx</span>
+│   │   └── <span style="color:#89b4fa">RoleGuard.tsx</span>            <span class="tree-comment">← client-side role check wrapper</span>
+│   ├── <span class="tree-admin">master/</span>
+│   │   ├── <span class="tree-admin">ToolMasterForm.tsx</span>
+│   │   ├── <span class="tree-admin">PortMappingMatrix.tsx</span>    <span class="tree-comment">← grid: machine × port × part</span>
+│   │   └── <span class="tree-admin">AllowanceEditor.tsx</span>      <span class="tree-comment">← multi-select approved tools per port</span>
+│   ├── <span class="tree-sm">inventory/</span>
+│   │   ├── <span class="tree-sm">GRNForm.tsx</span>
+│   │   └── <span class="tree-sm">TransferForm.tsx</span>
+│   ├── <span class="tree-op">issue/</span>
+│   │   └── <span class="tree-op">IssueWizard.tsx</span>          <span class="tree-comment">← steps: Part→Port→ValidateTool→Confirm</span>
+│   ├── <span class="tree-op">usage/</span>
+│   │   └── <span class="tree-op">UsageForm.tsx</span>
+│   └── <span class="tree-shared">shared/</span>
+│       ├── <span class="tree-shared">StatusBadge.tsx</span>          <span class="tree-comment">← color-coded ToolStatus pill</span>
+│       ├── <span class="tree-shared">DataTable.tsx</span>            <span class="tree-comment">← reusable enterprise table</span>
+│       ├── <span class="tree-shared">LifeBar.tsx</span>              <span class="tree-comment">← % bar, red when &lt;20%</span>
+│       └── <span class="tree-shared">ConfirmDialog.tsx</span>
+│
+├── <span class="tree-lib">lib/</span>
+│   ├── <span class="tree-lib">prisma.ts</span>                    <span class="tree-comment">← singleton PrismaClient</span>
+│   ├── <span class="tree-lib">auth.ts</span>                      <span class="tree-comment">← NextAuth config, authorize(), session callbacks</span>
+│   ├── <span class="tree-lib">tool-life.ts</span>                 <span class="tree-comment">← resharpen formula, scrap check, &lt;20% alert</span>
+│   └── <span class="tree-lib">validations/</span>
+│       ├── <span class="tree-lib">tool.ts</span>                  <span class="tree-comment">← Zod: ToolMaster, ToolInstance</span>
+│       ├── <span class="tree-lib">grn.ts</span>
+│       └── <span class="tree-lib">issue.ts</span>
+│
+├── <span class="tree-shared">store/</span>
+│   └── <span class="tree-shared">useAppStore.ts</span>               <span class="tree-comment">← Zustand: UI-only (modals, filters, sidebar state)</span>
+│
+├── <span class="tree-shared">types/</span>
+│   └── <span class="tree-shared">index.ts</span>                     <span class="tree-comment">← re-export Prisma types + extend with UI types</span>
+│
+└── <span class="tree-lib">middleware.ts</span>                    <span class="tree-comment">← NextAuth route protection + /master → ADMIN only</span>
+</div>
+
+<p style="font-size:0.8rem; color:#6c7086; margin-top:1rem;">
+  <strong>Route groups</strong> <code>(auth)</code> and <code>(protected)</code> share no layout — Next.js colocation without URL segments.<br>
+  <strong>Role enforcement</strong> is dual-layer: <code>middleware.ts</code> at the edge (fast redirect) + <code>RoleGuard</code> client wrapper (UI hiding).<br>
+  <strong>Zustand scope</strong> is intentionally narrow — only ephemeral UI state. All persisted state lives in SQLite via Prisma.
+</p>

@@ -1,0 +1,42 @@
+<h2>Data Model Architecture — 3 Approaches</h2>
+<p class="subtitle">How should ToolInstance track state and feed the audit log?</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Status-on-Instance Only</h3>
+      <p>Each <code>ToolInstance</code> row holds a <code>status</code> enum. A separate <code>ToolMovementLog</code> is written on every state change, but it's secondary — the instance row IS the truth.</p>
+      <div class="pros-cons" style="margin-top:10px">
+        <div class="pros"><h4>Pros</h4><ul><li>Dead-simple queries ("show all IN_MACHINE tools")</li><li>Fastest dashboard reads</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Log can drift from instance if writes fail mid-transaction</li><li>Log is advisory, not authoritative</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Event-Sourced Log</h3>
+      <p>The <code>ToolMovementLog</code> IS the source of truth. Current status is <em>derived</em> by replaying or querying the latest event for each tool. No status column on <code>ToolInstance</code>.</p>
+      <div class="pros-cons" style="margin-top:10px">
+        <div class="pros"><h4>Pros</h4><ul><li>Perfect audit integrity — impossible to have log/state mismatch</li><li>Full history is first-class</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Dashboard queries are complex (subquery / window function per tool)</li><li>Overkill for a single-factory prototype</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>Hybrid — Denormalized State + Audit Log ⭐ Recommended</h3>
+      <p><code>ToolInstance</code> holds current state (<code>status</code>, <code>currentLife</code>, <code>currentLocationId</code>) for fast reads. Every mutation <strong>atomically</strong> updates the instance AND inserts a <code>ToolMovementLog</code> row inside a Prisma transaction — guaranteeing both are always in sync.</p>
+      <div class="pros-cons" style="margin-top:10px">
+        <div class="pros"><h4>Pros</h4><ul><li>Fast dashboard reads (no subqueries)</li><li>Full audit trail with zero drift risk (atomic transactions)</li><li>Matches how real ERP systems work</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Slightly more write code (always update both)</li><li>Requires discipline: never mutate ToolInstance without a log entry</li></ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p style="margin-top:1.5rem; font-size:0.85rem; color:var(--text-muted)">Click to select your preferred approach, then reply in the terminal.</p>
